@@ -15,6 +15,21 @@
 | `build.rs` | CNS 환경변수가 바뀌면 다시 빌드되도록 설정합니다 |
 | `.github/workflows/cns-windows-build.yml` | Windows x64 빌드 워크플로입니다. 포터블 exe와 msi를 만듭니다 |
 
+### Phase 3 브랜딩 (UI)
+
+| 파일 | 내용 |
+|---|---|
+| `src/cns_config.rs` | 화면 옵션 추가: "Powered by RustDesk" 숨김, 서버 설정 화면 숨김 (서버는 빌드 때 고정되므로) |
+| `res/icon.ico`, `flutter/windows/runner/resources/app_icon.ico` | exe, 설치 파일, 창 아이콘 → CNS 아이콘 |
+| `res/tray-icon.ico` | 트레이 아이콘 → CNS 아이콘 |
+| `res/*.png` | 각 크기별 PNG 아이콘 → CNS 아이콘 |
+| `flutter/assets/icon.png`, `icon.svg` | 화면 안 앱 아이콘 (탭, 연결 관리 창) |
+| `flutter/assets/logo_light.png`, `logo_dark.png` | 홈 화면 상단 가로 로고 (라이트/다크 테마). 이 파일이 있으면 원본 코드가 자동으로 표시합니다 |
+| `flutter/lib/common.dart` | 테마 색상: 파란색 → CNS 네이비 계열 (`cnsNavy #002078`, 강조색 `#1C46B8`) |
+| `flutter/lib/desktop/pages/desktop_setting_page.dart` | About 화면: RustDesk 웹사이트와 개인정보 링크 제거, 소스코드 링크로 교체, 네이비 배경. **원저작권과 AGPL 고지는 유지** |
+
+아이콘과 로고 원본은 `CNSolution-Remote-Control` 저장소의 `branding/`에서 만듭니다. `.gitignore`가 `*png`를 무시하므로, 새 PNG는 `git add -f`로 추가해야 합니다.
+
 원본 업데이트를 받아올 때 충돌을 줄이려고, 원본 코드 수정은 위의 몇 줄로만 제한합니다.
 
 ### 빌드 환경변수
