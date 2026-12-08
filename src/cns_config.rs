@@ -46,6 +46,18 @@ pub fn apply() {
     }
     drop(settings);
 
+    // UI options for the CNS build:
+    // - hide "Powered by RustDesk" (links to rustdesk.com) on the home page;
+    // - hide the ID/relay server settings, which are fixed at build time.
+    let mut builtin = config::BUILTIN_SETTINGS.write().unwrap();
+    for key in [
+        keys::OPTION_HIDE_POWERED_BY_ME,
+        keys::OPTION_HIDE_SERVER_SETTINGS,
+    ] {
+        builtin.insert(key.to_owned(), "Y".to_owned());
+    }
+    drop(builtin);
+
     // Upstream update checks point at rustdesk.com: turn them off.
     config::OVERWRITE_LOCAL_SETTINGS
         .write()
