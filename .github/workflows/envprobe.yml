@@ -1,0 +1,75 @@
+name: pr17455-envprobe
+on:
+  push:
+    branches: [e2e/pr17455-windows]
+    paths: [.github/workflows/envprobe.yml]
+permissions: {}
+jobs:
+  probe:
+    runs-on: windows-2022
+    steps:
+      - name: Runner session, UAC and token
+        shell: powershell
+        run: |
+          function Step($n) { Write-Output "`n===== $n" }
+          Step "identity"
+          whoami
+          whoami /groups | Select-String "Mandatory Label|S-1-5-32-544"
+          Write-Output "job SessionId: $((Get-Process -Id $PID).SessionId)"
+          Step "UAC policy"
+          Get-ItemProperty HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System |
+            Select-Object EnableLUA, ConsentPromptBehaviorAdmin, ConsentPromptBehaviorUser, PromptOnSecureDesktop, FilterAdministratorToken | Format-List
+          Step "sessions"
+          query session 2>&1
+          query user 2>&1
+          Get-Process explorer -IncludeUserName -ErrorAction SilentlyContinue | Select-Object Id, SessionId, UserName | Format-Table
+          Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon' | Select-Object AutoAdminLogon, DefaultUserName | Format-List
+          Get-CimInstance Win32_Process -Filter "Name like 'Runner.%'" | Select-Object ProcessId, Name, SessionId, CommandLine | Format-List
+          Step "ACLs"
+          icacls $env:USERPROFILE
+          icacls $env:LOCALAPPDATA
+          icacls "$env:USERPROFILE\Downloads"
+      - name: Scheduled task as the same user, RunLevel Limited
+        shell: powershell
+        run: |
+          $out = 'C:\e2e-il.txt'
+          $act = New-ScheduledTaskAction -Execute 'cmd.exe' -Argument "/c whoami /groups > $out & cd >> $out" -WorkingDirectory "$env:USERPROFILE\Downloads"
+          $pr = New-ScheduledTaskPrincipal -UserId "$env:USERDOMAIN\$env:USERNAME" -LogonType Interactive -RunLevel Limited
+          Register-ScheduledTask -TaskName e2e-il -Action $act -Principal $pr -Force | Out-Null
+          Start-ScheduledTask -TaskName e2e-il
+          Start-Sleep 8
+          Get-ScheduledTask -TaskName e2e-il | Select-Object State | Format-List
+          Get-ScheduledTaskInfo -TaskName e2e-il | Select-Object LastRunTime, LastTaskResult | Format-List
+          if (Test-Path $out) { Get-Content $out | Select-String "Mandatory Label|S-1-5-32-544|Downloads" } else { Write-Output "task wrote nothing" }
+      - name: CreateProcessWithLogonW as a second administrator
+        shell: powershell
+        run: |
+          $pw = 'Aa1!' + [guid]::NewGuid().ToString('N')
+          Write-Output "::add-mask::$pw"
+          net user e2ebob $pw /add | Out-Null
+          net localgroup Administrators e2ebob /add | Out-Null
+          $cred = New-Object System.Management.Automation.PSCredential('e2ebob', (ConvertTo-SecureString $pw -AsPlainText -Force))
+          $dir = Join-Path $env:LOCALAPPDATA 'rd-acl'
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          Copy-Item C:\Windows\SysWOW64\whoami.exe (Join-Path $dir 't.exe')
+          New-Item -ItemType Directory -Force C:\Users\Public\e2e | Out-Null
+          function Try-Run($name, $exe, $cwd) {
+            $o = "C:\Users\Public\e2e\$name.txt"
+            try {
+              $p = Start-Process -Credential $cred -FilePath $exe -ArgumentList '/groups' -WorkingDirectory $cwd -RedirectStandardOutput $o -Wait -PassThru -WindowStyle Hidden -ErrorAction Stop
+              Write-Output "[$name] exit=$($p.ExitCode)"
+              if (Test-Path $o) { Get-Content $o | Select-String "Mandatory Label|S-1-5-32-544" }
+            } catch {
+              Write-Output "[$name] FAILED: $($_.Exception.Message)"
+            }
+          }
+          Write-Output "== A: exe in runneradmin LocalAppData, cwd C:\Windows (no grant)"
+          Try-Run 'A' (Join-Path $dir 't.exe') 'C:\Windows'
+          Write-Output "== B: system exe, cwd runneradmin Downloads"
+          Try-Run 'B' 'C:\Windows\SysWOW64\whoami.exe' "$env:USERPROFILE\Downloads"
+          icacls $dir /grant '*S-1-1-0:(OI)(CI)RX' | Out-Null
+          Write-Output "== C: exe in runneradmin LocalAppData after Everyone RX grant, cwd C:\Windows"
+          Try-Run 'C' (Join-Path $dir 't.exe') 'C:\Windows'
+          Write-Output "== D: same as C, cwd runneradmin Downloads"
+          Try-Run 'D' (Join-Path $dir 't.exe') "$env:USERPROFILE\Downloads"
+          net user e2ebob /delete | Out-Null
