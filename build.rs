@@ -92,6 +92,14 @@ fn install_android_deps() {
 
 fn main() {
     hbb_common::gen_version();
+    for var in [
+        "CNS_APP_NAME",
+        "CNS_RENDEZVOUS_SERVER",
+        "CNS_RELAY_SERVER",
+        "CNS_RS_PUB_KEY",
+    ] {
+        println!("cargo:rerun-if-env-changed={var}");
+    }
     install_android_deps();
     #[cfg(all(windows, feature = "inline"))]
     build_manifest();
