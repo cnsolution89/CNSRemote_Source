@@ -2664,7 +2664,7 @@ class _AboutState extends State<_About> {
               // CNS: source code link (AGPL-3.0), replaces RustDesk website links.
               InkWell(
                   onTap: () {
-                    launchUrlString('https://github.com/cnsolution89/CNS_Client');
+                    launchUrlString('https://github.com/cnsolution89/CNSRemote_Source');
                   },
                   child: Text(
                     'Source code',
