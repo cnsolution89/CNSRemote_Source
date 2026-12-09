@@ -26,7 +26,7 @@
 | `flutter/assets/icon.png`, `icon.svg` | 화면 안 앱 아이콘 (탭, 연결 관리 창) |
 | `flutter/assets/logo_light.png`, `logo_dark.png` | 홈 화면 상단 가로 로고 (라이트/다크 테마). 이 파일이 있으면 원본 코드가 자동으로 표시합니다 |
 | `flutter/lib/common.dart` | 테마 색상: 파란색 → CNS 네이비 계열 (`cnsNavy #002078`, 강조색 `#1C46B8`) |
-| `flutter/lib/desktop/pages/desktop_setting_page.dart` | About 화면: RustDesk 웹사이트와 개인정보 링크 제거, 소스코드 링크로 교체, 네이비 배경. **원저작권과 AGPL 고지는 유지** |
+| `flutter/lib/desktop/pages/desktop_setting_page.dart` | About 화면: RustDesk 웹사이트, 개인정보 링크, 고지 블록 제거. 아래쪽에 작은 한 줄 고지만 표시 (원저작권, AGPL-3.0, 소스 주소). **현장 PC 등에 배포하므로 이 한 줄은 지우지 않습니다** |
 | `flutter/lib/desktop/pages/connection_page.dart` | 공용 서버 사용 시 하단에 뜨는 "서버를 설치하세요" 안내(rustdesk.com/pricing 링크) 숨김 |
 | `flutter/lib/common.dart` (다크 테마) | 다크 테마의 선택색을 앰버 `#FFC000`(RGB 255,192,0)으로 변경 (`MyTheme.darkSelection`, `MyTheme.selection(context)`). 라디오, 체크박스, 스위치, 설정 메뉴의 선택 항목, 선택된 탭 아이콘에 적용 |
 | `flutter/lib/desktop/widgets/tabbar_widget.dart` | 제목 표시줄: 로고 대신 "CNSolution Remote Control" 글자 표시(`showTitle`), 제목 영역 너비 지정(`titleAreaWidth`) |
