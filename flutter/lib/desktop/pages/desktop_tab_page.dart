@@ -96,6 +96,8 @@ class _DesktopTabPageState extends State<DesktopTabPage> {
             backgroundColor: Theme.of(context).colorScheme.background,
             body: DesktopTab(
               controller: tabController,
+              // CNS: title text only; the big logo is already on the home page.
+              showLogo: false,
               showTitle: true,
               tail: Offstage(
                 offstage: bind.isIncomingOnly() || bind.isDisableSettings(),

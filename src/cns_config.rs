@@ -58,6 +58,12 @@ pub fn apply() {
     }
     drop(builtin);
 
+    // Dark theme by default; users can still change it in Settings.
+    config::DEFAULT_LOCAL_SETTINGS
+        .write()
+        .unwrap()
+        .insert(keys::OPTION_THEME.to_owned(), "dark".to_owned());
+
     // Upstream update checks point at rustdesk.com: turn them off.
     config::OVERWRITE_LOCAL_SETTINGS
         .write()
