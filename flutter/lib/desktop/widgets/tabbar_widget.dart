@@ -651,12 +651,14 @@ class _DesktopTabState extends State<DesktopTab>
                           offstage: !showLogo,
                           child: loadIcon(16),
                         ),
+                        // CNS: product title next to the icon, tabs follow it.
                         Offstage(
                             offstage: !showTitle,
                             child: const Text(
-                              "RustDesk",
-                              style: TextStyle(fontSize: 13),
-                            ).marginOnly(left: 2))
+                              "CNSolution Remote Control",
+                              style: TextStyle(
+                                  fontSize: 13, fontWeight: FontWeight.w600),
+                            ).marginOnly(left: 6, right: 4))
                       ]).marginOnly(
                         left: 5,
                         right: 10,
