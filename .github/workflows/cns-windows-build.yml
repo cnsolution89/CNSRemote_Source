@@ -2,10 +2,12 @@
 #
 # Run it from the Actions tab: "CNS Remote Windows build" -> Run workflow.
 #
-# Repository secrets (Settings -> Secrets and variables -> Actions):
-#   CNS_RENDEZVOUS_SERVER  ID server host, e.g. remote.example.com (domain recommended)
-#   CNS_RS_PUB_KEY         contents of server/data/id_ed25519.pub
-#   CNS_RELAY_SERVER       optional, leave unset to use the ID server
+# Repository secrets (Settings -> Secrets and variables -> Actions), all optional:
+#   CNS_RENDEZVOUS_SERVER  own ID server host, e.g. remote.example.com (domain recommended)
+#   CNS_RS_PUB_KEY         contents of the server's id_ed25519.pub
+#   CNS_RELAY_SERVER       leave unset to use the ID server
+# Without CNS_RENDEZVOUS_SERVER / CNS_RS_PUB_KEY the client uses the RustDesk
+# public server (free, no setup). Set both to switch to an own server.
 #
 # Output (Actions run -> Artifacts):
 #   cns-remote-windows-x64   CNSRemote-<version>-x64.exe (portable) + .msi installer
@@ -54,9 +56,13 @@ jobs:
           CNS_RENDEZVOUS_SERVER: ${{ secrets.CNS_RENDEZVOUS_SERVER }}
           CNS_RS_PUB_KEY: ${{ secrets.CNS_RS_PUB_KEY }}
         run: |
-          if [ -z "$CNS_RENDEZVOUS_SERVER" ] || [ -z "$CNS_RS_PUB_KEY" ]; then
-            echo "::error::Set repository secrets CNS_RENDEZVOUS_SERVER and CNS_RS_PUB_KEY first."
+          if [ -z "$CNS_RENDEZVOUS_SERVER" ] && [ -z "$CNS_RS_PUB_KEY" ]; then
+            echo "::notice::No own server configured: building for the RustDesk public server."
+          elif [ -z "$CNS_RENDEZVOUS_SERVER" ] || [ -z "$CNS_RS_PUB_KEY" ]; then
+            echo "::error::Set both CNS_RENDEZVOUS_SERVER and CNS_RS_PUB_KEY, or neither (public server)."
             exit 1
+          else
+            echo "::notice::Building for own server."
           fi
 
       - name: Checkout source code

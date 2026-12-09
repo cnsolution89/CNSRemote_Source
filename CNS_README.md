@@ -27,6 +27,7 @@
 | `flutter/assets/logo_light.png`, `logo_dark.png` | 홈 화면 상단 가로 로고 (라이트/다크 테마). 이 파일이 있으면 원본 코드가 자동으로 표시합니다 |
 | `flutter/lib/common.dart` | 테마 색상: 파란색 → CNS 네이비 계열 (`cnsNavy #002078`, 강조색 `#1C46B8`) |
 | `flutter/lib/desktop/pages/desktop_setting_page.dart` | About 화면: RustDesk 웹사이트와 개인정보 링크 제거, 소스코드 링크로 교체, 네이비 배경. **원저작권과 AGPL 고지는 유지** |
+| `flutter/lib/desktop/pages/connection_page.dart` | 공용 서버 사용 시 하단에 뜨는 "서버를 설치하세요" 안내(rustdesk.com/pricing 링크) 숨김 |
 
 아이콘과 로고 원본은 `CNSolution-Remote-Control` 저장소의 `branding/`에서 만듭니다. `.gitignore`가 `*png`를 무시하므로, 새 PNG는 `git add -f`로 추가해야 합니다.
 
@@ -45,10 +46,13 @@
 
 1. **Actions 켜기**: 저장소 → **Actions** 탭 → "I understand my workflows, go ahead and enable them"을 누릅니다.
    - 원본에 있던 다른 워크플로(nightly, ci 등)도 함께 켜집니다. 이 워크플로들은 서명 키 같은 RustDesk 전용 secret이 없어서 실패할 수 있습니다. 쓰지 않을 워크플로는 Actions 탭에서 각각 **Disable workflow**로 꺼두는 것을 권장합니다.
-2. **Secret 등록**: Settings → Secrets and variables → Actions → **New repository secret**
-   - `CNS_RENDEZVOUS_SERVER`: 예) `remote.회사도메인` 또는 서버 IP
-   - `CNS_RS_PUB_KEY`: 서버의 `id_ed25519.pub` 내용
-   - (선택) `CNS_RELAY_SERVER`
+2. **서버 선택**
+   - **RustDesk 공용 서버 사용 (현재 방식, 무료, 설정 없음)**: Secret을 등록하지 않습니다.
+   - **자체 서버 사용**: Settings → Secrets and variables → Actions → **New repository secret**에서 등록합니다.
+     - `CNS_RENDEZVOUS_SERVER`: 예) DDNS 주소, Tailscale IP, 서버 IP
+     - `CNS_RS_PUB_KEY`: 서버의 `id_ed25519.pub` 내용
+     - (선택) `CNS_RELAY_SERVER`
+     - 두 값은 **둘 다 넣거나 둘 다 비워야** 합니다. 하나만 넣으면 빌드가 실패합니다.
 3. **실행**: Actions → **CNS Remote Windows build** → **Run workflow**
    - 수동 실행(`workflow_dispatch`) 워크플로는 **기본 브랜치(master)에 파일이 있어야** 목록에 나타납니다.
 4. 빌드가 끝나면(약 40~60분) 실행 결과 화면 하단 **Artifacts**에서 `cns-remote-windows-x64`를 내려받습니다.
