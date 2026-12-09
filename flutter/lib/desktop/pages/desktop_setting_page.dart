@@ -309,8 +309,8 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
     final settingsText = Text(
       translate('Settings'),
       textAlign: TextAlign.left,
-      style: const TextStyle(
-        color: _accentColor,
+      style: TextStyle(
+        color: MyTheme.selection(context),
         fontSize: _kTitleFontSize,
         fontWeight: FontWeight.w400,
       ),
@@ -373,17 +373,17 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
             Container(
               width: 4,
               height: _kTabHeight * 0.7,
-              color: selected ? _accentColor : null,
+              color: selected ? MyTheme.selection(context) : null,
             ),
             Icon(
               selected ? tab.selected : tab.unselected,
-              color: selected ? _accentColor : null,
+              color: selected ? MyTheme.selection(context) : null,
               size: 20,
             ).marginOnly(left: 13, right: 10),
             Text(
               translate(tab.label),
               style: TextStyle(
-                  color: selected ? _accentColor : null,
+                  color: selected ? MyTheme.selection(context) : null,
                   fontWeight: FontWeight.w400,
                   fontSize: _kContentFontSize),
             ),

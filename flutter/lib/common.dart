@@ -255,6 +255,11 @@ class MyTheme {
   static const Color accent = Color(0xFF1C46B8);
   static const Color accent50 = Color(0x771C46B8);
   static const Color accent80 = Color(0xAA1C46B8);
+  // CNS: selection color for the dark theme (RGB 255,192,0), as navy is hard
+  // to see on dark backgrounds.
+  static const Color darkSelection = Color(0xFFFFC000);
+  static Color selection(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark ? darkSelection : accent;
   static const Color canvasColor = Color(0xFF212121);
   static const Color border = Color(0xFFCCCCCC);
   static const Color idColor = Color(0xFF2F5BD3);
@@ -563,8 +568,8 @@ class MyTheme {
         style: MenuStyle(
             backgroundColor: MaterialStatePropertyAll(Color(0xFF121212)))),
     colorScheme: ColorScheme.dark(
-      primary: Color(0xFF6F8FE8),
-      secondary: accent,
+      primary: darkSelection,
+      secondary: darkSelection,
       background: Color(0xFF24252B),
     ),
     popupMenuTheme: PopupMenuThemeData(

@@ -12,6 +12,10 @@
 # Output (Actions run -> Artifacts):
 #   cns-remote-windows-x64   CNSRemote-<version>-x64.exe (portable) + .msi installer
 #
+# Caches (Actions -> Caches, per branch, removed after 7 days unused):
+#   vcpkg binary packages and Rust dependencies. The first run on a branch fills
+#   them, later runs on the same branch reuse them.
+#
 # Steps are taken from the x64 part of flutter-build.yml (upstream); signing,
 # templates, tests and release publishing are left out.
 name: CNS Remote Windows build
@@ -21,6 +25,11 @@ on:
 
 permissions:
   contents: read
+
+# Starting the build again on the same branch cancels the run still going.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 env:
   SCITER_RUST_VERSION: "1.75"
@@ -35,7 +44,7 @@ jobs:
   generate-bridge:
     uses: ./.github/workflows/bridge.yml
     with:
-      use-cache: false
+      use-cache: true
 
   build-topmost-window:
     uses: ./.github/workflows/third-party-RustDeskTempTopMostWindow.yml
@@ -117,6 +126,13 @@ jobs:
           targets: x86_64-pc-windows-msvc
           components: "rustfmt"
 
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@e18b497796c12c097a38f9edb9d0641fb99eee32 # v2
+        with:
+          prefix-key: cns-windows-x64
+          # This workflow only runs by hand, so every run may refresh the cache.
+          save-if: true
+
       - name: Setup vcpkg
         uses: lukka/run-vcpkg@b1a0dd252f06b9e25b3c022a9a03bd7a427fb6a2 # v11
         with:
@@ -124,9 +140,15 @@ jobs:
           vcpkgGitCommitId: ${{ env.VCPKG_COMMIT_ID }}
           doNotCache: true
 
+      - name: Restore vcpkg binary cache
+        id: vcpkg-cache
+        uses: ./.github/actions/vcpkg-cache-restore
+        with:
+          name: cns-x86_64-pc-windows-msvc
+
       - name: Install vcpkg dependencies
         env:
-          VCPKG_BINARY_SOURCES: clear
+          VCPKG_BINARY_SOURCES: ${{ steps.vcpkg-cache.outputs.binary-sources }}
           VCPKG_DEFAULT_HOST_TRIPLET: x64-windows-static
         shell: bash
         run: |
@@ -134,6 +156,11 @@ jobs:
             find "${VCPKG_ROOT}/" -name "*.log" | while read -r _1; do echo "$_1:"; cat "$_1"; done
             exit 1
           fi
+
+      - name: Save vcpkg binary cache
+        uses: ./.github/actions/vcpkg-cache-save
+        with:
+          name: cns-x86_64-pc-windows-msvc
 
       - name: Build CNS Remote
         env:
