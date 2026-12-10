@@ -63,6 +63,24 @@
    - `CNSRemote-<버전>-x64.exe`: 설치 없이 실행하는 포터블 버전 (설치 메뉴도 들어 있음)
    - `CNSRemote-<버전>-x64.msi`: 설치 파일
 
+캐시: 같은 브랜치에서 두 번째 빌드부터 약 절반으로 줄어듭니다. 캐시는 브랜치별로 저장되고, 7일 동안 쓰지 않으면 지워집니다.
+
+## 릴리즈 (정식 배포본)
+
+Artifacts는 90일 뒤 삭제됩니다. 현장 PC에 배포할 버전은 **Release**로 만들어 영구 보관합니다.
+
+1. 수정 사항을 PR로 **master에 merge**합니다.
+2. Actions → **CNS Remote Windows build** → **Run workflow**
+   - Branch: **master**
+   - `release_tag`: 예) `v1.0.0` (형식은 `v숫자.숫자.숫자`)
+3. 빌드가 끝나면 저장소 오른쪽의 **Releases**에 `CNS Remote v1.0.0`이 생깁니다.
+   - exe, msi가 첨부되고, GitHub가 같은 시점의 소스코드 압축 파일을 자동으로 붙입니다 (AGPL 소스 제공).
+4. 다음 버전은 숫자를 올립니다. 작은 수정은 `v1.0.1`, 기능 추가는 `v1.1.0`입니다. 같은 태그는 다시 쓸 수 없습니다.
+
+- `release_tag`를 비우면 지금처럼 테스트 빌드(Artifacts만)입니다.
+- master가 아닌 브랜치에서 `release_tag`를 넣으면 빌드가 바로 실패합니다 (실수 방지).
+- 파일 이름의 `1.5.4`는 기반이 된 RustDesk 버전입니다. CNS 버전은 Release 태그(`v1.0.0`)로 구분합니다.
+
 > 코드 서명을 하지 않은 빌드라서, 처음 실행할 때 Windows SmartScreen 경고가 나올 수 있습니다. "추가 정보 → 실행"을 누르면 됩니다. 서명은 Phase 5에서 진행합니다.
 
 ## 원본(upstream) 업데이트 받기
