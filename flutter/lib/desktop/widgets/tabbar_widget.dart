@@ -238,6 +238,9 @@ int _lastClickTime = 0;
 class DesktopTab extends StatefulWidget {
   final bool showLogo;
   final bool showTitle;
+  // CNS: fixed width of the logo/title area, so the first tab lines up with
+  // the divider of the page below. Null keeps the natural width.
+  final double? titleAreaWidth;
   final bool showMinimize;
   final bool showMaximize;
   final bool showClose;
@@ -264,6 +267,7 @@ class DesktopTab extends StatefulWidget {
     required this.controller,
     this.showLogo = true,
     this.showTitle = false,
+    this.titleAreaWidth,
     this.showMinimize = true,
     this.showMaximize = true,
     this.showClose = true,
@@ -298,6 +302,26 @@ class _DesktopTabState extends State<DesktopTab>
 
   bool get showLogo => widget.showLogo;
   bool get showTitle => widget.showTitle;
+
+  Widget _titleArea(Widget row) {
+    final width = widget.titleAreaWidth;
+    if (width == null) {
+      return row.marginOnly(left: 5, right: 10);
+    }
+    return SizedBox(width: width, child: row.marginOnly(left: 5));
+  }
+
+  Widget _titleText() {
+    final text = const Text(
+      "CNSolution Remote Control",
+      maxLines: 1,
+      softWrap: false,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+    ).marginOnly(left: 6, right: 4);
+    // Flexible only works inside a bounded width (titleAreaWidth set).
+    return widget.titleAreaWidth == null ? text : Flexible(child: text);
+  }
   bool get showMinimize => widget.showMinimize;
   bool get showMaximize => widget.showMaximize;
   bool get showClose => widget.showClose;
@@ -646,21 +670,14 @@ class _DesktopTabState extends State<DesktopTab>
                         )),
                     Offstage(
                       offstage: kUseCompatibleUiMode || isMacOS,
-                      child: Row(children: [
+                      child: _titleArea(Row(children: [
                         Offstage(
                           offstage: !showLogo,
                           child: loadIcon(16),
                         ),
-                        Offstage(
-                            offstage: !showTitle,
-                            child: const Text(
-                              "RustDesk",
-                              style: TextStyle(fontSize: 13),
-                            ).marginOnly(left: 2))
-                      ]).marginOnly(
-                        left: 5,
-                        right: 10,
-                      ),
+                        // CNS: product title next to the icon, tabs follow it.
+                        if (showTitle) _titleText(),
+                      ])),
                     ),
                     Expanded(
                         child: Listener(
@@ -1482,7 +1499,7 @@ class TabbarTheme extends ThemeExtension<TabbarTheme> {
       selectedTabBackgroundColor: Colors.white54);
 
   static const dark = TabbarTheme(
-      selectedTabIconColor: MyTheme.accent,
+      selectedTabIconColor: MyTheme.darkSelection,
       unSelectedTabIconColor: Color.fromARGB(255, 30, 65, 98),
       selectedTextColor: Colors.white,
       unSelectedTextColor: Color.fromARGB(255, 192, 192, 192),

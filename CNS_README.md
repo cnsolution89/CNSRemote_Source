@@ -26,8 +26,12 @@
 | `flutter/assets/icon.png`, `icon.svg` | 화면 안 앱 아이콘 (탭, 연결 관리 창) |
 | `flutter/assets/logo_light.png`, `logo_dark.png` | 홈 화면 상단 가로 로고 (라이트/다크 테마). 이 파일이 있으면 원본 코드가 자동으로 표시합니다 |
 | `flutter/lib/common.dart` | 테마 색상: 파란색 → CNS 네이비 계열 (`cnsNavy #002078`, 강조색 `#1C46B8`) |
-| `flutter/lib/desktop/pages/desktop_setting_page.dart` | About 화면: RustDesk 웹사이트와 개인정보 링크 제거, 소스코드 링크로 교체, 네이비 배경. **원저작권과 AGPL 고지는 유지** |
+| `flutter/lib/desktop/pages/desktop_setting_page.dart` | About 화면: RustDesk 웹사이트, 개인정보 링크, 고지 블록 제거. 아래쪽에 작은 한 줄 고지만 표시 (원저작권, AGPL-3.0, 소스 주소). **현장 PC 등에 배포하므로 이 한 줄은 지우지 않습니다** |
 | `flutter/lib/desktop/pages/connection_page.dart` | 공용 서버 사용 시 하단에 뜨는 "서버를 설치하세요" 안내(rustdesk.com/pricing 링크) 숨김 |
+| `flutter/lib/common.dart` (다크 테마) | 다크 테마의 선택색을 앰버 `#FFC000`(RGB 255,192,0)으로 변경 (`MyTheme.darkSelection`, `MyTheme.selection(context)`). 라디오, 체크박스, 스위치, 설정 메뉴의 선택 항목, 선택된 탭 아이콘에 적용 |
+| `flutter/lib/desktop/widgets/tabbar_widget.dart` | 제목 표시줄: 로고 대신 "CNSolution Remote Control" 글자 표시(`showTitle`), 제목 영역 너비 지정(`titleAreaWidth`) |
+| `flutter/lib/desktop/pages/desktop_tab_page.dart` | 메인 창 제목 표시줄 설정. 제목 영역을 201px(홈 화면 왼쪽 영역 200 + 구분선 1)로 맞춰 첫 탭이 구분선에서 시작 |
+| `flutter/lib/desktop/pages/server_page.dart`, `desktop_home_page.dart` | 연결 관리 창 헤더, 홈 화면 카드의 색상을 CNS 네이비 계열로 변경 |
 
 아이콘과 로고 원본은 `CNSolution-Remote-Control` 저장소의 `branding/`에서 만듭니다. `.gitignore`가 `*png`를 무시하므로, 새 PNG는 `git add -f`로 추가해야 합니다.
 
@@ -55,9 +59,27 @@
      - 두 값은 **둘 다 넣거나 둘 다 비워야** 합니다. 하나만 넣으면 빌드가 실패합니다.
 3. **실행**: Actions → **CNS Remote Windows build** → **Run workflow**
    - 수동 실행(`workflow_dispatch`) 워크플로는 **기본 브랜치(master)에 파일이 있어야** 목록에 나타납니다.
-4. 빌드가 끝나면(약 40~60분) 실행 결과 화면 하단 **Artifacts**에서 `cns-remote-windows-x64`를 내려받습니다.
+4. 빌드가 끝나면(캐시 없이 약 40~60분) 실행 결과 화면 하단 **Artifacts**에서 `cns-remote-windows-x64`를 내려받습니다.
    - `CNSRemote-<버전>-x64.exe`: 설치 없이 실행하는 포터블 버전 (설치 메뉴도 들어 있음)
    - `CNSRemote-<버전>-x64.msi`: 설치 파일
+
+캐시: 같은 브랜치에서 두 번째 빌드부터 약 절반으로 줄어듭니다. 캐시는 브랜치별로 저장되고, 7일 동안 쓰지 않으면 지워집니다.
+
+## 릴리즈 (정식 배포본)
+
+Artifacts는 90일 뒤 삭제됩니다. 현장 PC에 배포할 버전은 **Release**로 만들어 영구 보관합니다.
+
+1. 수정 사항을 PR로 **master에 merge**합니다.
+2. Actions → **CNS Remote Windows build** → **Run workflow**
+   - Branch: **master**
+   - `release_tag`: 예) `v1.0.0` (형식은 `v숫자.숫자.숫자`)
+3. 빌드가 끝나면 저장소 오른쪽의 **Releases**에 `CNS Remote v1.0.0`이 생깁니다.
+   - exe, msi가 첨부되고, GitHub가 같은 시점의 소스코드 압축 파일을 자동으로 붙입니다 (AGPL 소스 제공).
+4. 다음 버전은 숫자를 올립니다. 작은 수정은 `v1.0.1`, 기능 추가는 `v1.1.0`입니다. 같은 태그는 다시 쓸 수 없습니다.
+
+- `release_tag`를 비우면 지금처럼 테스트 빌드(Artifacts만)입니다.
+- master가 아닌 브랜치에서 `release_tag`를 넣으면 빌드가 바로 실패합니다 (실수 방지).
+- 파일 이름의 `1.5.4`는 기반이 된 RustDesk 버전입니다. CNS 버전은 Release 태그(`v1.0.0`)로 구분합니다.
 
 > 코드 서명을 하지 않은 빌드라서, 처음 실행할 때 Windows SmartScreen 경고가 나올 수 있습니다. "추가 정보 → 실행"을 누르면 됩니다. 서명은 Phase 5에서 진행합니다.
 

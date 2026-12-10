@@ -9,8 +9,16 @@
 # Without CNS_RENDEZVOUS_SERVER / CNS_RS_PUB_KEY the client uses the RustDesk
 # public server (free, no setup). Set both to switch to an own server.
 #
-# Output (Actions run -> Artifacts):
+# Output (Actions run -> Artifacts, kept 90 days):
 #   cns-remote-windows-x64   CNSRemote-<version>-x64.exe (portable) + .msi installer
+#
+# Release (kept permanently): run on master with "release_tag" set, e.g. v1.0.0.
+# The exe and msi are attached to a GitHub Release with that tag; GitHub adds
+# the source code archive of the same commit (AGPL-3.0 source offer).
+#
+# Caches (Actions -> Caches, per branch, removed after 7 days unused):
+#   vcpkg binary packages and Rust dependencies. The first run on a branch fills
+#   them, later runs on the same branch reuse them.
 #
 # Steps are taken from the x64 part of flutter-build.yml (upstream); signing,
 # templates, tests and release publishing are left out.
@@ -18,9 +26,19 @@ name: CNS Remote Windows build
 
 on:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Release tag, e.g. v1.0.0 (master only). Empty = test build, Artifacts only."
+        required: false
+        default: ""
 
 permissions:
   contents: read
+
+# Starting the build again on the same branch cancels the run still going.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 env:
   SCITER_RUST_VERSION: "1.75"
@@ -35,7 +53,7 @@ jobs:
   generate-bridge:
     uses: ./.github/workflows/bridge.yml
     with:
-      use-cache: false
+      use-cache: true
 
   build-topmost-window:
     uses: ./.github/workflows/third-party-RustDeskTempTopMostWindow.yml
@@ -50,12 +68,24 @@ jobs:
     needs: [generate-bridge, build-topmost-window]
     runs-on: windows-2022
     steps:
-      - name: Check server secrets
+      - name: Check server secrets and release tag
         shell: bash
         env:
           CNS_RENDEZVOUS_SERVER: ${{ secrets.CNS_RENDEZVOUS_SERVER }}
           CNS_RS_PUB_KEY: ${{ secrets.CNS_RS_PUB_KEY }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
+          if [ -n "$RELEASE_TAG" ]; then
+            if [ "$GITHUB_REF" != "refs/heads/master" ]; then
+              echo "::error::A release is built from master only. Choose master in Run workflow, or leave release_tag empty."
+              exit 1
+            fi
+            if ! [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::release_tag must look like v1.0.0"
+              exit 1
+            fi
+            echo "::notice::Release build: $RELEASE_TAG"
+          fi
           if [ -z "$CNS_RENDEZVOUS_SERVER" ] && [ -z "$CNS_RS_PUB_KEY" ]; then
             echo "::notice::No own server configured: building for the RustDesk public server."
           elif [ -z "$CNS_RENDEZVOUS_SERVER" ] || [ -z "$CNS_RS_PUB_KEY" ]; then
@@ -117,6 +147,13 @@ jobs:
           targets: x86_64-pc-windows-msvc
           components: "rustfmt"
 
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@e18b497796c12c097a38f9edb9d0641fb99eee32 # v2
+        with:
+          prefix-key: cns-windows-x64
+          # This workflow only runs by hand, so every run may refresh the cache.
+          save-if: true
+
       - name: Setup vcpkg
         uses: lukka/run-vcpkg@b1a0dd252f06b9e25b3c022a9a03bd7a427fb6a2 # v11
         with:
@@ -124,9 +161,15 @@ jobs:
           vcpkgGitCommitId: ${{ env.VCPKG_COMMIT_ID }}
           doNotCache: true
 
+      - name: Restore vcpkg binary cache
+        id: vcpkg-cache
+        uses: ./.github/actions/vcpkg-cache-restore
+        with:
+          name: cns-x86_64-pc-windows-msvc
+
       - name: Install vcpkg dependencies
         env:
-          VCPKG_BINARY_SOURCES: clear
+          VCPKG_BINARY_SOURCES: ${{ steps.vcpkg-cache.outputs.binary-sources }}
           VCPKG_DEFAULT_HOST_TRIPLET: x64-windows-static
         shell: bash
         run: |
@@ -134,6 +177,11 @@ jobs:
             find "${VCPKG_ROOT}/" -name "*.log" | while read -r _1; do echo "$_1:"; cat "$_1"; done
             exit 1
           fi
+
+      - name: Save vcpkg binary cache
+        uses: ./.github/actions/vcpkg-cache-save
+        with:
+          name: cns-x86_64-pc-windows-msvc
 
       - name: Build CNS Remote
         env:
@@ -191,3 +239,35 @@ jobs:
           name: cns-remote-windows-x64
           path: ./output
           if-no-files-found: error
+
+  release:
+    needs: build-windows-x64
+    if: ${{ inputs.release_tag != '' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download build output
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: cns-remote-windows-x64
+          path: ./output
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          cat > notes.md <<EOF
+          CNS Remote ${RELEASE_TAG} for Windows x64 (based on RustDesk ${VERSION}).
+
+          - \`${CNS_APP_NAME}-${VERSION}-x64.msi\`: installer, runs as a service and starts with Windows
+          - \`${CNS_APP_NAME}-${VERSION}-x64.exe\`: portable, runs without installing
+
+          License: AGPL-3.0. The source code of this release is attached below (Source code).
+          EOF
+          gh release create "$RELEASE_TAG" ./output/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "CNS Remote ${RELEASE_TAG}" \
+            --notes-file notes.md

@@ -628,9 +628,10 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                   gradient: LinearGradient(
                 begin: Alignment.centerLeft,
                 end: Alignment.centerRight,
+                // CNS: navy gradient instead of the RustDesk pink.
                 colors: [
-                  Color.fromARGB(255, 226, 66, 188),
-                  Color.fromARGB(255, 244, 114, 124),
+                  MyTheme.cnsNavy,
+                  MyTheme.accent,
                 ],
               )),
               padding: EdgeInsets.all(20),
