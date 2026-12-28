@@ -10,6 +10,7 @@
 | 파일 | 내용 |
 |---|---|
 | `src/cns_config.rs` | 빌드할 때 받은 값으로 앱 이름, 서버 주소, 서버 키를 고정합니다. 사용자가 UI에서 바꿀 수 없고, 원본 업데이트 확인은 끕니다 |
+| `src/cns_config.rs` (기기 ID, v1.1.0) | RustDesk와 겹치지 않는 **CNS 전용 ID**(9자리, 600000000~999999999)를 씁니다. 원본은 MAC 주소로 ID를 만들어 같은 PC의 RustDesk와 ID가 같았습니다. 새 설치, 또는 RustDesk가 있거나 있었던 PC는 전용 ID로 바뀌고, 그 밖의 기존 PC는 ID를 유지합니다 |
 | `src/common.rs` | `load_custom_client()` 맨 앞에서 `cns_config::apply()`를 호출합니다 |
 | `src/lib.rs` | `cns_config` 모듈을 등록합니다 |
 | `build.rs` | CNS 환경변수가 바뀌면 다시 빌드되도록 설정합니다 |
