@@ -82,7 +82,18 @@ pub fn apply() {
 const CNS_ID_MIN: u64 = 600_000_000;
 const CNS_ID_SPAN: u64 = 400_000_000;
 
+/// Whether `id` is in the range of the upstream MAC-based ID (29 bits). The
+/// MAC the ID was made from may differ from the one read now (a VPN adapter
+/// such as Tailscale can change which adapter comes first), so compare the
+/// range rather than the exact value.
+fn is_upstream_mac_id(id: &str) -> bool {
+    !id.is_empty()
+        && id.bytes().all(|b| b.is_ascii_digit())
+        && id.parse::<u64>().map_or(false, |v| v <= 0x1FFF_FFFF)
+}
+
 /// The ID upstream would generate from this MAC (`Config::get_auto_id`).
+#[cfg(test)]
 fn rustdesk_auto_id(mac: &[u8; 6]) -> String {
     let mut id = 0u32;
     for x in &mac[2..] {
@@ -136,7 +147,8 @@ fn rustdesk_present() -> bool {
 /// Gives this PC a CNS-only ID, so CNS Remote and RustDesk can be used on the
 /// same PC:
 /// - no ID yet (new install): the CNS ID;
-/// - the upstream MAC-based ID and RustDesk is or was on this PC: the CNS ID;
+/// - an ID in the upstream MAC range and RustDesk is or was on this PC: the
+///   CNS ID;
 /// - anything else (an ID already in use without RustDesk, a CNS ID, an ID
 ///   the server reassigned): unchanged, so installed field PCs keep their ID.
 fn ensure_cns_id() {
@@ -146,7 +158,7 @@ fn ensure_cns_id() {
     };
     let current = Config::get_id_or(String::new());
     let switch = current.is_empty()
-        || (current == rustdesk_auto_id(&mac) && rustdesk_present());
+        || (is_upstream_mac_id(&current) && rustdesk_present());
     if !switch {
         return;
     }
@@ -171,6 +183,18 @@ mod tests {
             assert!((CNS_ID_MIN..CNS_ID_MIN + CNS_ID_SPAN).contains(&cns));
             assert_ne!(cns_auto_id(&mac), rustdesk_auto_id(&mac));
             assert_eq!(cns_auto_id(&mac), cns_auto_id(&mac));
+            assert!(is_upstream_mac_id(&rustdesk_auto_id(&mac)));
+            assert!(!is_upstream_mac_id(&cns_auto_id(&mac)));
         }
+    }
+
+    #[test]
+    fn upstream_mac_id_range() {
+        assert!(is_upstream_mac_id("310234520"));
+        assert!(is_upstream_mac_id("536870911"));
+        assert!(!is_upstream_mac_id("536870912"));
+        assert!(!is_upstream_mac_id("1234567890")); // server-reassigned random ID
+        assert!(!is_upstream_mac_id("my-pc")); // custom ID
+        assert!(!is_upstream_mac_id(""));
     }
 }
