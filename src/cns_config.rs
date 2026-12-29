@@ -114,51 +114,21 @@ fn cns_auto_id(mac: &[u8; 6]) -> String {
     (CNS_ID_MIN + h % CNS_ID_SPAN).to_string()
 }
 
-/// Whether RustDesk is or was on this PC: its install folder, or a RustDesk
-/// config folder of the service or of any user (portable RustDesk too).
-#[cfg(target_os = "windows")]
-fn rustdesk_present() -> bool {
-    use std::path::PathBuf;
-    let env = |k: &str| std::env::var_os(k).map(PathBuf::from);
-    let mut dirs: Vec<PathBuf> = Vec::new();
-    if let Some(p) = env("ProgramFiles") {
-        dirs.push(p.join("RustDesk"));
-    }
-    if let Some(p) = env("APPDATA") {
-        dirs.push(p.join("RustDesk"));
-    }
-    if let Some(p) = env("SystemRoot") {
-        dirs.push(p.join(r"ServiceProfiles\LocalService\AppData\Roaming\RustDesk"));
-    }
-    let drive = env("SystemDrive").unwrap_or_else(|| PathBuf::from("C:"));
-    if let Ok(users) = std::fs::read_dir(drive.join(r"\Users")) {
-        for user in users.flatten() {
-            dirs.push(user.path().join(r"AppData\Roaming\RustDesk"));
-        }
-    }
-    dirs.iter().any(|d| d.is_dir())
-}
-
-#[cfg(not(target_os = "windows"))]
-fn rustdesk_present() -> bool {
-    false
-}
-
-/// Gives this PC a CNS-only ID, so CNS Remote and RustDesk can be used on the
-/// same PC:
+/// Gives this PC a CNS-only ID, so CNS Remote never shares an ID with
+/// RustDesk on the same PC, whether RustDesk is installed before, after or
+/// never (like AnyDesk and RustDesk side by side):
 /// - no ID yet (new install): the CNS ID;
-/// - an ID in the upstream MAC range and RustDesk is or was on this PC: the
-///   CNS ID;
-/// - anything else (an ID already in use without RustDesk, a CNS ID, an ID
-///   the server reassigned): unchanged, so installed field PCs keep their ID.
+/// - an ID in the upstream MAC range (an install before v1.1.0): the CNS ID,
+///   once;
+/// - anything else (a CNS ID, an ID the server reassigned, a custom ID):
+///   unchanged.
 fn ensure_cns_id() {
     let mac = match hbb_common::mac_address::get_mac_address() {
         Ok(Some(ma)) => ma.bytes(),
         _ => return, // upstream fallback
     };
     let current = Config::get_id_or(String::new());
-    let switch = current.is_empty()
-        || (is_upstream_mac_id(&current) && rustdesk_present());
+    let switch = current.is_empty() || is_upstream_mac_id(&current);
     if !switch {
         return;
     }
