@@ -152,7 +152,7 @@ fn ensure_cns_id() {
     }
     let id = cns_auto_id(&mac);
     if id != current {
-        log::info!("CNS ID: {:?} -> {}", current, id);
+        hbb_common::log::info!("CNS ID: {:?} -> {}", current, id);
         Config::set_key_confirmed(false);
         Config::set_id(&id);
     }
