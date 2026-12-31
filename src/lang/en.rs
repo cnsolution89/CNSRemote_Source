@@ -297,7 +297,7 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("login-wayland-drm-tip", "To access the Wayland login screen, try DRM screen capture or switch it to X11."),
         ("unicode-input-tip", "Capture Unicode text sent by tools such as KeePassXC Auto-Type. Requires input source 1."),
         // CNS Remote
-        ("cns_this_pc_title", "Incoming connections to this PC"),
+        ("cns_this_pc_title", "This PC"),
         ("cns_connect_title", "Connect to another PC"),
         ("cns_connect", "Connect"),
         ("cns_my_pcs", "My PCs"),
@@ -307,6 +307,8 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("cns_file", "Files"),
         ("cns_copy", "Copy"),
         ("cns_online", "Online"),
+        ("cns_not_ready", "Not ready"),
+        ("cns_service_off", "Service off"),
         ("cns_offline", "Offline"),
     ].iter().cloned().collect();
 }

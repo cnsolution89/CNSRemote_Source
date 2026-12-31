@@ -182,8 +182,8 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                             const SizedBox(width: 6),
                             Text(
                                 translate(svcStopped.value
-                                    ? 'Service is not running'
-                                    : (ready ? 'Ready' : 'not_ready_status')),
+                                    ? 'cns_service_off'
+                                    : (ready ? 'Ready' : 'cns_not_ready')),
                                 style: TextStyle(fontSize: 12, color: color)),
                           ]);
                         }),
