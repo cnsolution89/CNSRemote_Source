@@ -30,6 +30,14 @@ fn build_env(value: Option<&'static str>) -> Option<&'static str> {
     value.map(str::trim).filter(|v| !v.is_empty())
 }
 
+/// Features CNS Remote does not offer, turned off on every PC.
+const REMOVED_FEATURES: [&str; 4] = [
+    keys::OPTION_ENABLE_REMOTE_PRINTER,
+    keys::OPTION_ENABLE_CAMERA,
+    keys::OPTION_ENABLE_TERMINAL,
+    keys::OPTION_ENABLE_TUNNEL,
+];
+
 /// Applies the CNS settings. Safe to call more than once.
 pub fn apply() {
     let app_name = build_env(option_env!("CNS_APP_NAME")).unwrap_or(DEFAULT_APP_NAME);
@@ -50,19 +58,45 @@ pub fn apply() {
     if let Some(key) = build_env(option_env!("CNS_RS_PUB_KEY")) {
         settings.insert(keys::OPTION_KEY.to_owned(), key.to_owned());
     }
+    // CNS Remote keeps remote control, file transfer and PC control only:
+    // a PC running it never serves the remote printer, camera, terminal or
+    // TCP tunnels, whatever its saved settings say.
+    for key in REMOVED_FEATURES {
+        settings.insert(key.to_owned(), "N".to_owned());
+    }
     drop(settings);
 
     // UI options for the CNS build:
     // - hide "Powered by RustDesk" (links to rustdesk.com) on the home page;
-    // - hide the ID/relay server settings, which are fixed at build time.
+    // - hide the ID/relay server settings, which are fixed at build time;
+    // - hide the menus of the removed features.
     let mut builtin = config::BUILTIN_SETTINGS.write().unwrap();
     for key in [
         keys::OPTION_HIDE_POWERED_BY_ME,
         keys::OPTION_HIDE_SERVER_SETTINGS,
+        keys::OPTION_HIDE_REMOTE_PRINTER_SETTINGS,
+        keys::OPTION_HIDE_VIEW_CAMERA_MENU,
+        keys::OPTION_HIDE_TERMINAL_MENU,
+        keys::OPTION_HIDE_TCP_TUNNELING_MENU,
+        keys::OPTION_HIDE_TOOLBAR_VIEW_CAMERA,
+        keys::OPTION_HIDE_TOOLBAR_TERMINAL,
+        keys::OPTION_HIDE_TOOLBAR_TCP_TUNNELING,
     ] {
         builtin.insert(key.to_owned(), "Y".to_owned());
     }
     drop(builtin);
+
+    // Account, address book and "accessible devices" need a paid RustDesk
+    // server; the public server CNS Remote uses has none.
+    let mut hard = config::HARD_SETTINGS.write().unwrap();
+    for key in ["disable-account", "disable-ab"] {
+        hard.insert(key.to_owned(), "Y".to_owned());
+    }
+    drop(hard);
+    config::OVERWRITE_LOCAL_SETTINGS
+        .write()
+        .unwrap()
+        .insert(keys::OPTION_DISABLE_GROUP_PANEL.to_owned(), "Y".to_owned());
 
     // Dark theme by default; users can still change it in Settings.
     config::DEFAULT_LOCAL_SETTINGS

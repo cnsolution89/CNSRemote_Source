@@ -834,5 +834,17 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Enable Unicode input", "Unicode 입력 사용함"),
         ("unicode-input-tip", "KeePassXC Auto-Type 같은 도구가 보내는 Unicode 텍스트를 캡처합니다. 입력 소스 1이 필요합니다."),
         ("Remote terminal access requires an active desktop session", "터미널에 원격으로 접속하려면 활성 데스크톱 세션이 필요합니다"),
+        // CNS Remote
+        ("cns_this_pc_title", "이 PC로 들어오는 접속"),
+        ("cns_connect_title", "다른 PC에 접속"),
+        ("cns_connect", "접속"),
+        ("cns_my_pcs", "내 PC"),
+        ("cns_tab_recent", "최근 접속"),
+        ("cns_tab_lan", "같은 네트워크"),
+        ("cns_remote_control", "원격 제어"),
+        ("cns_file", "파일"),
+        ("cns_copy", "복사"),
+        ("cns_online", "온라인"),
+        ("cns_offline", "오프라인"),
     ].iter().cloned().collect();
 }

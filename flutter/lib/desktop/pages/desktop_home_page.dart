@@ -24,6 +24,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:window_manager/window_manager.dart';
 import 'package:window_size/window_size.dart' as window_size;
 import '../widgets/button.dart';
+import '../widgets/cns_card.dart';
 
 class DesktopHomePage extends StatefulWidget {
   const DesktopHomePage({Key? key}) : super(key: key);
@@ -59,6 +60,21 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   Widget build(BuildContext context) {
     super.build(context);
     final isIncomingOnly = bind.isIncomingOnly();
+    if (!isIncomingOnly) {
+      // CNS layout: notices on top, then "this PC" and "connect" cards side
+      // by side, then the PC list (see ConnectionPage).
+      return _buildBlock(
+          child: ChangeNotifierProvider.value(
+        value: gFFI.serverModel,
+        child: Container(
+          color: Theme.of(context).scaffoldBackgroundColor,
+          child: ConnectionPage(
+            notices: buildCnsNotices(context),
+            thisPcCard: bind.isOutgoingOnly() ? null : buildCnsThisPcCard(context),
+          ),
+        ),
+      ));
+    }
     return _buildBlock(
         child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -68,6 +84,185 @@ class _DesktopHomePageState extends State<DesktopHomePage>
         if (!isIncomingOnly) Expanded(child: buildRightPane(context)),
       ],
     ));
+  }
+
+  /// CNS: warnings and help cards (install, start service, ...) shown
+  /// across the top of the home page.
+  Widget buildCnsNotices(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (!bind.isOutgoingOnly()) buildPresetPasswordWarning(),
+        Obx(() => buildHelpCards(stateGlobal.updateUrl.value)),
+      ],
+    );
+  }
+
+  /// CNS: the "this PC" card with the ID, the password and the service state.
+  Widget buildCnsThisPcCard(BuildContext context) {
+    return Consumer<ServerModel>(
+      builder: (context, model, child) {
+        final isDark = Theme.of(context).brightness == Brightness.dark;
+        final textColor = Theme.of(context).textTheme.titleLarge?.color;
+        final subColor = textColor?.withOpacity(0.6);
+        final showOneTime = model.approveMode != 'click' &&
+            model.verificationMethod != kUsePermanentPassword;
+        final svcStopped = Get.find<RxBool>(tag: 'stop-service');
+        Widget smallButton(String label, VoidCallback onPressed) =>
+            OutlinedButton(
+              onPressed: onPressed,
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(0, 30),
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                foregroundColor: textColor,
+                side: BorderSide(color: Theme.of(context).dividerColor),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8)),
+              ),
+              child: Text(translate(label), style: const TextStyle(fontSize: 12)),
+            );
+        Widget iconButton(IconData icon, String tip, VoidCallback onPressed) =>
+            IconButton(
+              onPressed: onPressed,
+              tooltip: translate(tip),
+              iconSize: 18,
+              splashRadius: 16,
+              constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+              padding: EdgeInsets.zero,
+              color: subColor,
+              icon: Icon(icon),
+            );
+        return CnsCard(
+          child: Row(
+            children: [
+              Container(
+                width: 60,
+                height: 60,
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? const Color(0xFF13224D)
+                      : MyTheme.accent.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Icon(Icons.desktop_windows_outlined,
+                    size: 30,
+                    color: isDark ? const Color(0xFF8FB0FF) : MyTheme.accent),
+              ),
+              const SizedBox(width: 20),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(translate('cns_this_pc_title'),
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 13, color: subColor)),
+                        ),
+                        const SizedBox(width: 10),
+                        Obx(() {
+                          final ready = !svcStopped.value &&
+                              stateGlobal.svcStatus.value == SvcStatus.ready;
+                          final color = ready
+                              ? const Color(0xFF3FBF6B)
+                              : (svcStopped.value ||
+                                      stateGlobal.svcStatus.value ==
+                                          SvcStatus.connecting
+                                  ? kColorWarn
+                                  : const Color(0xFFE04F5F));
+                          return Row(mainAxisSize: MainAxisSize.min, children: [
+                            Container(
+                              width: 8,
+                              height: 8,
+                              decoration: BoxDecoration(
+                                  color: color, shape: BoxShape.circle),
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                                translate(svcStopped.value
+                                    ? 'Service is not running'
+                                    : (ready ? 'Ready' : 'not_ready_status')),
+                                style: TextStyle(fontSize: 12, color: color)),
+                          ]);
+                        }),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        Flexible(
+                          child: GestureDetector(
+                            onDoubleTap: () {
+                              Clipboard.setData(
+                                  ClipboardData(text: model.serverId.text));
+                              showToast(translate("Copied"));
+                            },
+                            child: ValueListenableBuilder<TextEditingValue>(
+                              valueListenable: model.serverId,
+                              builder: (context, value, _) => SelectableText(
+                                value.text,
+                                maxLines: 1,
+                                style: const TextStyle(
+                                    fontSize: 28,
+                                    fontWeight: FontWeight.bold,
+                                    letterSpacing: 1.5),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        smallButton('cns_copy', () {
+                          Clipboard.setData(
+                              ClipboardData(text: model.serverId.text));
+                          showToast(translate("Copied"));
+                        }),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        Text(translate('Password'),
+                            style: TextStyle(fontSize: 13, color: subColor)),
+                        const SizedBox(width: 10),
+                        Flexible(
+                          child: ValueListenableBuilder<TextEditingValue>(
+                            valueListenable: model.serverPasswd,
+                            builder: (context, value, _) => Text(
+                              value.text,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                  fontSize: 15, letterSpacing: 1),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        if (showOneTime)
+                          smallButton('cns_copy', () {
+                            Clipboard.setData(
+                                ClipboardData(text: model.serverPasswd.text));
+                            showToast(translate("Copied"));
+                          }),
+                        if (showOneTime)
+                          iconButton(Icons.refresh, 'Refresh Password',
+                              () => bind.mainUpdateTemporaryPassword()),
+                        if (!bind.isDisableSettings())
+                          iconButton(
+                              Icons.edit_outlined,
+                              'Change Password',
+                              () => DesktopSettingPage.switch2page(
+                                  SettingsTabKey.safety)),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
   }
 
   Widget _buildBlock({required Widget child}) {
@@ -625,6 +820,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
               0, marginTop, 0, bind.isIncomingOnly() ? marginTop : 0),
           child: Container(
               decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(14),
                   gradient: LinearGradient(
                 begin: Alignment.centerLeft,
                 end: Alignment.centerRight,
