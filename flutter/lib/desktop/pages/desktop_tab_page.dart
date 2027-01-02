@@ -99,14 +99,13 @@ class _DesktopTabPageState extends State<DesktopTabPage> {
               // CNS: title text only; the big logo is already on the home page.
               showLogo: false,
               showTitle: true,
-              // CNS: home page left pane (200) + divider (1), so the first
-              // tab starts right at the divider line.
-              titleAreaWidth: bind.isIncomingOnly() ? null : 201,
+
               tail: Offstage(
                 offstage: bind.isIncomingOnly() || bind.isDisableSettings(),
                 child: ActionIcon(
                   message: 'Settings',
-                  icon: IconFont.menu,
+                  // CNS: a gear, not the upstream menu icon.
+                  icon: Icons.settings_outlined,
                   onTap: DesktopTabPage.onAddSetting,
                   isClose: false,
                 ),

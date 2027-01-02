@@ -16,6 +16,7 @@ import '../../models/platform_model.dart';
 import '../../desktop/widgets/material_mod_popup_menu.dart' as mod_menu;
 import '../../desktop/widgets/popup_menu.dart';
 import 'dart:math' as math;
+import '../../desktop/widgets/cns_card.dart';
 
 typedef PopupMenuEntryBuilder = Future<List<mod_menu.PopupMenuEntry<String>>>
     Function(BuildContext);
@@ -300,88 +301,7 @@ class _PeerCardState extends State<_PeerCard>
           foregroundDecoration: deco.value,
           child: ClipRRect(
             borderRadius: BorderRadius.circular(_cardRadius - _borderWidth),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Expanded(
-                  child: Container(
-                    color: str2color('${peer.id}${peer.platform}', 0x7f),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.center,
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(6),
-                                child:
-                                    getPlatformImage(peer.platform, size: 60),
-                              ),
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: Tooltip(
-                                      message: name,
-                                      waitDuration: const Duration(seconds: 1),
-                                      child: Text(
-                                        name,
-                                        style: const TextStyle(
-                                            color: Colors.white70,
-                                            fontSize: 12),
-                                        textAlign: TextAlign.center,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              if (_showNote(peer))
-                                Row(
-                                  children: [
-                                    Expanded(
-                                        child: Tooltip(
-                                      message: peer.note,
-                                      waitDuration: const Duration(seconds: 1),
-                                      child: Text(
-                                        peer.note,
-                                        style: const TextStyle(
-                                            color: Colors.white38,
-                                            fontSize: 10),
-                                        textAlign: TextAlign.center,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ))
-                                  ],
-                                ),
-                            ],
-                          ).paddingOnly(top: 4.0, left: 4.0, right: 4.0),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                Container(
-                  color: Theme.of(context).colorScheme.background,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
-                          child: Row(children: [
-                        getOnline(8, peer.online),
-                        Expanded(
-                            child: Text(
-                          peer.alias.isEmpty ? formatID(peer.id) : peer.alias,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.titleSmall,
-                        )),
-                      ]).paddingSymmetric(vertical: 8)),
-                      checkBoxOrActionMoreLandscape(peer, isTile: false),
-                    ],
-                  ).paddingSymmetric(horizontal: 12.0),
-                )
-              ],
-            ),
+            child: _buildCnsCardBody(context, peer, name),
           ),
         ),
       ),
@@ -411,6 +331,134 @@ class _PeerCardState extends State<_PeerCard>
             ),
           )
       ]),
+    );
+  }
+
+  /// CNS: the PC card of the grid view: avatar, name, state, ID and the
+  /// "remote control" and "file" buttons.
+  Widget _buildCnsCardBody(BuildContext context, Peer peer, String name) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textColor = Theme.of(context).textTheme.titleLarge?.color;
+    final subColor = textColor?.withOpacity(0.6);
+    final title = peer.alias.isNotEmpty
+        ? peer.alias
+        : (peer.hostname.isNotEmpty ? peer.hostname : formatID(peer.id));
+    final initial = title.isEmpty ? '?' : title.characters.first.toUpperCase();
+    final avatarColor = HSLColor.fromColor(
+            str2color('${peer.id}${peer.platform}'))
+        .withSaturation(0.45)
+        .withLightness(0.38)
+        .toColor();
+    final onlineColor = peer.online
+        ? const Color(0xFF3FBF6B)
+        : (isDark ? const Color(0xFF8A909B) : const Color(0xFF6B7280));
+    final buttonShape =
+        RoundedRectangleBorder(borderRadius: BorderRadius.circular(8));
+    return Container(
+      decoration: BoxDecoration(
+        color: CnsCard.background(context),
+        border: Border.all(color: CnsCard.border(context)),
+        borderRadius: BorderRadius.circular(_cardRadius - _borderWidth),
+      ),
+      padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                    color: avatarColor,
+                    borderRadius: BorderRadius.circular(10)),
+                child: Text(initial,
+                    style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16)),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Tooltip(
+                      message: title,
+                      waitDuration: const Duration(seconds: 1),
+                      child: Text(title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                              fontSize: 14, fontWeight: FontWeight.bold)),
+                    ),
+                    Row(children: [
+                      Container(
+                        width: 7,
+                        height: 7,
+                        decoration: BoxDecoration(
+                            color: onlineColor, shape: BoxShape.circle),
+                      ),
+                      const SizedBox(width: 5),
+                      Text(translate(peer.online ? 'cns_online' : 'cns_offline'),
+                          style: TextStyle(fontSize: 12, color: onlineColor)),
+                    ]),
+                  ],
+                ),
+              ),
+              checkBoxOrActionMoreLandscape(peer, isTile: false),
+            ],
+          ),
+          const Spacer(),
+          Text(formatID(peer.id),
+              style: const TextStyle(fontSize: 15, letterSpacing: 1)),
+          Text(
+            _showNote(peer) ? peer.note : name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 12, color: subColor),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: SizedBox(
+                  height: 32,
+                  child: ElevatedButton(
+                    onPressed: () => widget.connect(context, peer.id),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: MyTheme.accent,
+                      foregroundColor: Colors.white,
+                      padding: EdgeInsets.zero,
+                      shape: buttonShape,
+                    ),
+                    child: Text(translate('cns_remote_control'),
+                        style: const TextStyle(fontSize: 13)),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              SizedBox(
+                height: 32,
+                child: OutlinedButton(
+                  onPressed: () => connectInPeerTab(context, peer, widget.tab,
+                      isFileTransfer: true),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: textColor,
+                    side: BorderSide(color: Theme.of(context).dividerColor),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    shape: buttonShape,
+                  ),
+                  child: Text(translate('cns_file'),
+                      style: const TextStyle(fontSize: 13)),
+                ),
+              ),
+              const SizedBox(width: 8),
+            ],
+          ),
+        ],
+      ),
     );
   }
 

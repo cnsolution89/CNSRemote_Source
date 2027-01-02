@@ -119,6 +119,11 @@ class _PeerTabPageState extends State<PeerTabPage>
                 child: selectionWrap(Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
+                    if (isDesktop)
+                      Text(translate('cns_my_pcs'),
+                              style: const TextStyle(
+                                  fontSize: 16, fontWeight: FontWeight.bold))
+                          .marginOnly(right: 14),
                     Expanded(
                         child: visibleContextMenuListener(
                             _createSwitchBar(context))),
@@ -166,13 +171,18 @@ class _PeerTabPageState extends State<PeerTabPage>
                     message: model.tabTooltip(t),
                     onTriggered: isMobile ? mobileShowTabVisibilityMenu : null,
                     child: InkWell(
-                      child: Container(
-                        decoration: (hover.value
-                            ? (selected ? decoBorder : deco)
-                            : (selected ? decoBorder : null)),
-                        child: Icon(model.tabIcon(t), color: color)
-                            .paddingSymmetric(horizontal: 4),
-                      ).paddingSymmetric(horizontal: 4),
+                      borderRadius: BorderRadius.circular(8),
+                      child: isDesktop
+                          ? _cnsTabChip(context, model, t, selected,
+                                  hover.value)
+                              .paddingOnly(right: 8)
+                          : Container(
+                              decoration: (hover.value
+                                  ? (selected ? decoBorder : deco)
+                                  : (selected ? decoBorder : null)),
+                              child: Icon(model.tabIcon(t), color: color)
+                                  .paddingSymmetric(horizontal: 4),
+                            ).paddingSymmetric(horizontal: 4),
                       onTap: isOptionFixed(kOptionPeerTabIndex)
                           ? null
                           : () async {
@@ -184,6 +194,37 @@ class _PeerTabPageState extends State<PeerTabPage>
                     ),
                   )));
         }).toList());
+  }
+
+  /// CNS: a tab is a chip with an icon and its name, the selected one
+  /// outlined in the selection color.
+  Widget _cnsTabChip(BuildContext context, PeerTabModel model, int t,
+      bool selected, bool hover) {
+    final textColor = Theme.of(context).textTheme.titleLarge?.color;
+    final selColor = MyTheme.selection(context);
+    final color = selected ? selColor : textColor?.withOpacity(0.7);
+    const labels = ['cns_tab_recent', 'Favorites', 'cns_tab_lan'];
+    final label = t < labels.length ? labels[t] : PeerTabModel.tabNames[t];
+    return Container(
+      height: 30,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: BoxDecoration(
+        color: hover && !selected
+            ? Theme.of(context).colorScheme.background
+            : null,
+        border: Border.all(
+            color: selected ? selColor : Theme.of(context).dividerColor),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(model.tabIcon(t), size: 16, color: color),
+          const SizedBox(width: 6),
+          Text(translate(label), style: TextStyle(fontSize: 13, color: color)),
+        ],
+      ),
+    );
   }
 
   Widget _createPeersView() {

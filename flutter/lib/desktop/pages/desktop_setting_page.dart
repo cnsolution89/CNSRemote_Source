@@ -368,26 +368,34 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
             }
             selectedTab.value = tab.key;
           },
-          child: Row(children: [
-            Container(
-              width: 4,
-              height: _kTabHeight * 0.7,
-              color: selected ? MyTheme.selection(context) : null,
+          borderRadius: BorderRadius.circular(10),
+          // CNS: the selected tab is a tinted rounded block, not a side bar.
+          child: Container(
+            decoration: BoxDecoration(
+              color: selected
+                  ? MyTheme.selection(context).withOpacity(
+                      Theme.of(context).brightness == Brightness.dark
+                          ? 0.14
+                          : 0.1)
+                  : null,
+              borderRadius: BorderRadius.circular(10),
             ),
-            Icon(
-              selected ? tab.selected : tab.unselected,
-              color: selected ? MyTheme.selection(context) : null,
-              size: 20,
-            ).marginOnly(left: 13, right: 10),
-            Text(
-              translate(tab.label),
-              style: TextStyle(
-                  color: selected ? MyTheme.selection(context) : null,
-                  fontWeight: FontWeight.w400,
-                  fontSize: _kContentFontSize),
-            ),
-          ]),
-        ),
+            child: Row(children: [
+              Icon(
+                selected ? tab.selected : tab.unselected,
+                color: selected ? MyTheme.selection(context) : null,
+                size: 20,
+              ).marginOnly(left: 14, right: 10),
+              Text(
+                translate(tab.label),
+                style: TextStyle(
+                    color: selected ? MyTheme.selection(context) : null,
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                    fontSize: _kContentFontSize),
+              ),
+            ]),
+          ),
+        ).paddingSymmetric(horizontal: 8, vertical: 2),
       );
     });
   }
@@ -1258,7 +1266,8 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
             _OptionCheckBox(
                 context, 'Enable keyboard/mouse', kOptionEnableKeyboard,
                 enabled: enabled, fakeValue: fakeValue),
-            if (isWindows)
+            // CNS: features turned off at build time are not shown.
+            if (isWindows && !isOptionFixed(kOptionEnableRemotePrinter))
               _OptionCheckBox(
                   context, 'Enable remote printer', kOptionEnableRemotePrinter,
                   enabled: enabled, fakeValue: fakeValue),
@@ -1269,13 +1278,16 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
                 enabled: enabled, fakeValue: fakeValue),
             _OptionCheckBox(context, 'Enable audio', kOptionEnableAudio,
                 enabled: enabled, fakeValue: fakeValue),
-            _OptionCheckBox(context, 'Enable camera', kOptionEnableCamera,
-                enabled: enabled, fakeValue: fakeValue),
-            _OptionCheckBox(context, 'Enable terminal', kOptionEnableTerminal,
-                enabled: enabled, fakeValue: fakeValue),
-            _OptionCheckBox(
-                context, 'Enable TCP tunneling', kOptionEnableTunnel,
-                enabled: enabled, fakeValue: fakeValue),
+            if (!isOptionFixed(kOptionEnableCamera))
+              _OptionCheckBox(context, 'Enable camera', kOptionEnableCamera,
+                  enabled: enabled, fakeValue: fakeValue),
+            if (!isOptionFixed(kOptionEnableTerminal))
+              _OptionCheckBox(context, 'Enable terminal', kOptionEnableTerminal,
+                  enabled: enabled, fakeValue: fakeValue),
+            if (!isOptionFixed(kOptionEnableTunnel))
+              _OptionCheckBox(
+                  context, 'Enable TCP tunneling', kOptionEnableTunnel,
+                  enabled: enabled, fakeValue: fakeValue),
             _OptionCheckBox(
                 context, 'Enable remote restart', kOptionEnableRemoteRestart,
                 enabled: enabled, fakeValue: fakeValue),

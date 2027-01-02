@@ -30,10 +30,11 @@ class PeerTabModel with ChangeNotifier {
     'Address book',
     'Accessible devices',
   ];
+  // CNS: outlined icons, unlike the upstream filled set.
   static const List<IconData> icons = [
-    Icons.access_time_filled,
-    Icons.star,
-    Icons.explore,
+    Icons.history_rounded,
+    Icons.star_outline_rounded,
+    Icons.lan_outlined,
     IconFont.addressBook,
     IconFont.deviceGroupFill,
   ];

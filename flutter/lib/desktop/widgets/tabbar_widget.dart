@@ -552,7 +552,7 @@ class _DesktopTabState extends State<DesktopTab>
         if (stateGlobal.showTabBar.isTrue &&
             !(kUseCompatibleUiMode && isHideSingleItem())) {
           final showBottomDivider = _showTabBarBottomDivider(tabType);
-          return SizedBox(
+          final bar = SizedBox(
             height: _kTabBarHeight,
             child: Column(
               children: [
@@ -568,6 +568,15 @@ class _DesktopTabState extends State<DesktopTab>
               ],
             ),
           );
+          // CNS: the main window's title bar is CNS navy, drawn with the
+          // dark theme so its text and icons stay readable.
+          if (tabType == DesktopTabType.main) {
+            return Theme(
+              data: MyTheme.darkTheme,
+              child: Container(color: MyTheme.cnsNavy, child: bar),
+            );
+          }
+          return bar;
         } else {
           return Offstage();
         }
